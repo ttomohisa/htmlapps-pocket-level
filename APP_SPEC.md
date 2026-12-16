@@ -18,7 +18,7 @@ Users often need a spirit level only briefly and do not want to install a native
 3. Choose **Surface** or **Edge / plumb**.
 4. Place the phone on the surface or against an edge and read the bubble / angle.
 5. Optionally save a zero reference or hold a reading.
-6. Open Settings only when tolerance, feedback, precision averaging, or calibration is needed.
+6. Open Settings to choose the primary unit, tolerance, feedback or calibration.
 
 ## 4. Functional requirements
 
@@ -27,13 +27,16 @@ Users often need a spirit level only briefly and do not want to install a native
 - Slope percentage derived from the active angle.
 - Settings choice of Angle (default) or Slope (%) for the primary readout, including held and averaged results; secondary angles and tolerance remain in degrees.
 - Adjustable level tolerance: 0.1°, 0.3°, 0.5°, 1.0°.
+- In Surface mode, optionally set a signed target slope (%) or angle (°) on the calibrated device X or Y axis. Show actual, target and actual minus target together, using percentage points for a slope difference. Indicate the existing angular tolerance on the result only; do not change main reading, physical zero, bubble or level feedback.
+- Independently accept a positive horizontal distance in mm and estimate rise magnitude from that distance and the selected axis slope. Use the corrected angle from level even when a saved zero is active. Suppress numerical results when face down, within 1° of vertical or live readings are interrupted. Clearly label any valid held result. Do not propose which side to lift.
+- Keep both tools opt-in and out of Edge / plumb measurement, where nearest-axis folding cannot identify a physical grade.
 - Stability indicator derived from recent sensor variance.
 - Locally saved reference per measurement mode, labeled beside the main reading with a current-mode reset.
 - User-armed automatic stable capture with placement time, cancellation, freshness checks, and timeout.
 - Hold / resume current reading.
 - Optional vibration and generated tone when entering the level tolerance while stable.
 - Screen Wake Lock when available and enabled.
-- 2-second average precision measurement that freezes the averaged result and reports spread.
+- 2-second average precision measurement that freezes the averaged result and reports spread in the desktop panel.
 - 180° two-point surface calibration: record twice on the same surface after rotating the phone 180°, then estimate device-side X/Y bias with `(position1 + position2) / 2`.
 - Persist language, mode, valid primary readout preference, tolerance, feedback settings, zero references, and calibration in localStorage when available.
 - Japanese and English in the same HTML.
@@ -52,8 +55,11 @@ Users often need a spirit level only briefly and do not want to install a native
 - Advanced calibration stays in Settings; the existing average is also available beside Hold.
 - Smartphone layout should feel like a native measuring instrument, with large visual feedback and a thumb-friendly sticky control dock.
 - Header language and help controls are icon/text-only without filled backgrounds. Japanese UI shows `EN`; English UI shows `JA`. The language target and Help accessible name / tooltip use the current UI language. The Japanese local-processing badge reads `完全ローカル処理`.
-- Native modal dialogs lock scrolling on both page roots until the last modal closes. Dialog content remains independently scrollable; existing sizing, close buttons, Esc, and backdrop behavior are retained. Non-modal open dialogs do not lock the page.
-- The existing local-processing badge uses a decorative inline SVG shield.
+- Native modal dialogs lock scrolling on both page roots until the last modal closes. Dialog content remains independently scrollable; close buttons, Esc, and backdrop clicks dismiss the active modal. Non-modal open dialogs do not lock the page.
+- The header contains no version or duplicate hero. Keep Pocket Level and its language / Help controls legible in both languages at 320px, 360px, 390px and desktop widths.
+- End Help with a keyboard-accessible About this app disclosure containing the version, UTC build time and full MIT license. Keep the dialog header visible and the final Help and Settings controls reachable by scrolling the body.
+- On desktop, show a shield and Fully local processing before measurement, plus a footer with version, MIT License and a GitHub link. Hide the badge and footer in the phone layout (width ≤760px or landscape width ≤1024px and height ≤520px), not the measuring dock.
+- Keep the whole bubble within its gauge, including at diagonal and steep angles. Limit only the displayed travel; never change the reported angle, slope or tolerance.
 - No dark mode.
 
 ## 7. Browser / platform behavior
@@ -86,8 +92,8 @@ Users often need a spirit level only briefly and do not want to install a native
 - Keyboard focus is visible and dialogs support Esc/backdrop cancellation.
 - Japanese / English switching does not reload.
 - Simulated DeviceMotion input updates Surface and Edge views without console errors.
-- Zero, hold, tolerance, and language persist as designed.
-- Precision averaging and two-point calibration fail safely when there are insufficient sensor samples.
+- Valid preferences and zero references persist when available. A held reading lasts only for the session; invalid language values or null stored settings must not prevent startup.
+- Precision averaging and two-point calibration fail safely when there are insufficient sensor samples. Verify silence, recovery, permissions, page hide/restore and numerical target/rise in both packaged variants.
 
 ## 11. Non-goals
 
@@ -107,17 +113,10 @@ Users often need a spirit level only briefly and do not want to install a native
 - On iOS-style permission APIs, start Motion and Orientation permission requests synchronously from the same user gesture before awaiting either result.
 - If permission is denied, or no sensor event arrives after starting, return to the start overlay, show a specific reason, and disable the start button for that page load.
 - For `file://` with no sensor events, explicitly explain that the local HTML opening method is not supported by that browser and recommend the HTTPS-hosted version.
-- Sensor-dependent actions such as Set zero, Hold, precision averaging, and calibration remain disabled until real sensor data is available.
+- Sensor-dependent actions such as Set zero, Hold, precision averaging, and calibration remain disabled until real sensor data is available. After starting, silence for 1200 ms or leaving the active page clears live data and disables new captures, level signals and wake lock. Cancel pending captures and calibration without mutating saved settings or a deliberately held result.
+- Ignore invalid, stale or pre-resume events. The first fresh foreground sample starts a new filter and stability window and restores live controls. A held value must not appear live and remains held until Resume or an action that explicitly clears it (such as switching mode).
 - The static HTML may still open through `file://`, but sensor measurement itself is browser-dependent and is only a guaranteed target when served from a supported secure context.
 
 
 - Surface inclination/reference separation uses corrected unit vectors; averaged and live slope share unavailable handling at 90 degrees or beyond.
 - Edge saved references retain an undirected contact-line angle. Ambiguous legacy Edge zeros reset once with a notice; compatible Surface calibration/reference data is preserved.
-
-- Hide only the informational footer at the existing 760px measuring-dock breakpoint, retaining the dock and safe-area clearance. The English equivalent of 完全ローカル処理 is Fully local processing; retain existing mobile badge hiding and sensor behavior.
-
-- Keep the Help header fixed within its existing bounded dialog and let only its body shrink and scroll, so the final English/Japanese guidance stays reachable at desktop and phone sizes. Other dialogs retain their existing layout.
-
-## Header visibility
-
-Keep the header version visible on narrow smartphones without overlapping the app name or language/Help controls. Verify Japanese and English at 320px, 360px, 390px and desktop widths.

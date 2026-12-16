@@ -53,8 +53,8 @@ test('auto capture waits for placement and a fresh stable duration, then freezes
 test('a burst of samples does not replace the auto capture minimum duration',()=>{
  const h=createHarness();h.motion(0,0,10);click(h,'autoCaptureButton');h.advance(1100);for(let i=0;i<50;i++)h.motion(0,0,10);assert.equal(h.state.locked,false);
 });
-test('auto capture does not capture stale samples and times out',()=>{
- const h=createHarness();h.motion(0,0,10);click(h,'autoCaptureButton');h.advance(16000);assert.equal(h.state.locked,false);assert.equal(h.state.autoCapture,null);assert.match(h.text('toast'),/could not get a stable reading/i);
+test('auto capture times out when fresh movement never stabilizes',()=>{
+ const h=createHarness();h.motion(0,0,10);click(h,'autoCaptureButton');for(let i=0;i<150;i++){h.advance(100);h.motion(i%2?1:-1,0,10);}assert.equal(h.state.locked,false);assert.equal(h.state.autoCapture,null);assert.match(h.text('toast'),/could not get a stable reading/i);
 });
 test('auto capture rejects movement and supports explicit cancel and mode-change cancel',()=>{
  const h=createHarness();h.motion(0,0,10);click(h,'autoCaptureButton');for(let i=0;i<60;i++){h.advance(100);h.motion(i%2?1:-1,0,10);}assert.equal(h.state.locked,false);click(h,'cancelCaptureButton');assert.equal(h.state.autoCapture,null);

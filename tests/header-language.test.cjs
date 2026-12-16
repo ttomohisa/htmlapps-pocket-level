@@ -76,3 +76,65 @@ test('existing Help close control stays localized while the dialog is open', () 
   close.click();
   assert.equal(h.nodes.get('helpDialog').open, false);
 });
+
+test('build information comes from the current artifact, never a fallback version or clock', () => {
+  const h = createHarness({ language: 'ja' });
+  const template = h.text('buildManifest').startsWith('__');
+  const manifest = template ? {} : JSON.parse(h.text('buildManifest'));
+  const version = template ? '—' : JSON.parse(h.text('appConfig')).version;
+  if (!template) assert.equal(manifest.version, version);
+  const utc = template ? '—' : new Date(manifest.generatedAt).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+  for (const info of ['アプリ情報', 'About this app']) {
+    assert.equal(h.allNodes.find(n => n.dataset.i18n === 'buildInfo').textContent, info);
+    assert.equal(h.text('buildVersion'), version);
+    assert.equal(h.text('footerVersion'), template ? '—' : 'v' + version);
+    assert.equal(h.text('builtAt'), utc);
+    h.nodes.get('languageButton').click();
+  }
+});
+
+test('null settings and invalid stored language do not prevent launch or clear valid preferences', () => {
+  assertHeader(createHarness({ stored: 'null', language: 'ja' }), 'ja');
+  for (const lang of ['xx', '__proto__', ['en'], 1]) {
+    const prefs = {mode:'edge', tolerance:1, readout:'slope', zero:{flatX:3,flatY:-1,edgeRoll:6,edge:0},
+      calibration:{biasX:.1,biasY:.5,updatedAt:'2026-11-01'}, vibration:false, wakeEnabled:false, sound:true};
+    const h = createHarness({ stored:{...prefs, lang}, language:'ja' });
+    assertHeader(h, 'ja');
+    assert.deepEqual(h.stored(), { ...prefs, lang:'ja' });
+  }
+});
+
+test('unusable numeric settings cannot block loading other valid settings', () => {
+  const invalid = {toString:null};
+  const h = createHarness({stored:{lang:'en',tolerance:invalid,mode:'edge',
+    zero:{flatX:invalid,flatY:'-2',edgeRoll:14},calibration:{biasX:'0.3',biasY:invalid}}});
+  assertHeader(h, 'en');
+  assert.equal(h.stored().tolerance, .3);
+  assert.deepEqual(h.stored().zero, {flatX:0,flatY:-2,edge:0,edgeRoll:14});
+  assert.deepEqual(h.stored().calibration, {biasX:.3,biasY:0,updatedAt:null});
+});
+
+test('no slope appears in desktop details before a reading or for an invalid posture', () => {
+  const h = createHarness();
+  assert.equal(h.text('slopeDisplay'), '—%');
+  h.nodes.get('edgeModeButton').click();
+  h.motion(0, 0, 10);
+  assert.equal(h.text('slopeDisplay'), '—%');
+  assert.equal(h.text('mainReading'), '—');
+});
+
+test('mode tabs support keyboard navigation and keep the selected mode when language changes', () => {
+  const h = createHarness({language:'en'});
+  const flat = h.nodes.get('flatModeButton'), edge = h.nodes.get('edgeModeButton');
+  for (const [tab, key, selected] of [[flat, 'ArrowRight', edge], [edge, 'Home', flat], [flat, 'End', edge], [edge, 'ArrowLeft', flat]]) {
+    let prevented = false;
+    tab.dispatch('keydown', {key, preventDefault(){prevented = true;}});
+    assert.ok(prevented);
+    assert.equal(selected.tabIndex, 0);
+    assert.equal(tab.tabIndex, -1);
+    assert.equal(selected.getAttribute('aria-selected'), 'true');
+    assert.equal(h.nodes.get('sensorStage').getAttribute('aria-labelledby'), selected.id);
+    h.nodes.get('languageButton').click();
+    assert.equal(h.state.mode, selected.dataset.mode);
+  }
+});

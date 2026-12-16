@@ -38,7 +38,7 @@ The existing local-storage record stores `readout` as `angle` or `slope`, defaul
 
 ## Modal scrolling
 
-CSS `html:has(dialog:modal), body:has(dialog:modal)` locks only root overflow while at least one native modal is open. Closing the last modal releases it without JavaScript state or changes to the existing dialog geometry and handlers. The modal regression suite checks source/artifact CSS, bilingual Help, and shield markup; native scrolling and focus still require browser verification.
+CSS `html:has(dialog:modal), body:has(dialog:modal)` locks only root overflow while at least one native modal is open. Closing the last modal releases it without JavaScript state. A bounded flex column keeps the heading visible while the body scrolls, including the nested license text and last Settings action. `scripts/mobile-layout.browser.cjs` exercises keyboard disclosure, close actions, scrolling and both languages in Chromium.
 
 ## Build consistency and tests
 
@@ -63,7 +63,15 @@ Surface calibration retains additive `asin(g.x)` / `asin(g.y)` degree units. Cor
 
 Surface averaging normalizes the mean corrected vector and evaluates it once against the capture's reference. Edge uses an undirected contact line: `zero.edgeRoll` stores in-plane roll and reference differences have period 180 degrees. Edge averaging uses doubled-angle vectors; near-zero resultants are rejected. Default Edge still reports nearest level/plumb deviation. Legacy nonzero folded Edge offsets cannot identify the contact line; they reset once with a notice while other settings persist. Calibration reset clears references expressed in its prior coordinates.
 
-## Capture lifecycle
+The rendered bubble moves inside an inset track, sized by CSS to leave room for its radius. Surface travel saturates radially to retain direction; Edge travel saturates along the vial. Neither limit feeds back into the sensor pipeline, numerical readout or level judgment.
+
+## Axis target and rise
+
+Surface's corrected unit vector supplies signed angles asin(q.x) and asin(q.y). These are angles to the horizontal projection of the chosen device axis, independent of the saved zero. A signed grade is 100 × tan(angle). Angle-to-target differences are in degrees; grade differences are in percentage points. Only the optional target indicator uses angular tolerance, not level feedback. A horizontal run times |tan(angle)| gives an estimated rise, rounded to millimeters. Suppress the tools in Edge mode and suppress values for invalid or within-one-degree-of-vertical geometry. Averaged values use the corrected mean vector; a held result uses its own stored vector, not the current sensor pose.
+
+## Freshness and capture lifecycle
+
+A single timeout checks the age of the last valid sample; after 1200 ms live data expires. Hiding the page expires it immediately. Invalid, delayed and pre-resume events do not extend the deadline. A fresh event starts from a clean filter and stability window. Hold carries its own snapshot and is explicitly marked if live data pauses. Clearing the live state cancels sessions and releases Wake Lock without writing zero, calibration or preferences.
 
 Both capture types freeze their mode/reference and are cancelled when those change. Automatic capture is explicitly armed, allows 1000 ms for placement, then requires at least 1000 ms and eight fresh samples with angular RMS below 0.08 degrees and maximum deviation at most 0.15 degrees. Gaps above 500 ms reset its stable window; 15000 ms ends an unsuccessful attempt. It uses unsmoothed incoming geometry so smoothing cannot hide movement. Screen hiding, page exit, manual Hold, and calibration interrupt collection. Calibration capture retains arithmetic raw-component averaging, rejects face-down/stale capture, and uses a generation token to prevent a cancelled dialog from later saving.
 

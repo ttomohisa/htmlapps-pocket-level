@@ -12,7 +12,7 @@ try {
     $env:POCKET_LEVEL_HTML = $null
     & node --test @testFiles
     if ($LASTEXITCODE -ne 0) { throw 'Application or build regression tests failed' }
-    $runtimeTests = @((Join-Path $Root 'tests/measurement-flow.test.cjs'), (Join-Path $Root 'tests/sensor-validity.test.cjs'), (Join-Path $Root 'tests/primary-readout.test.cjs'), (Join-Path $Root 'tests/header-language.test.cjs'), (Join-Path $Root 'tests/modal-scroll.test.cjs'))
+    $runtimeTests = @((Join-Path $Root 'tests/measurement-flow.test.cjs'), (Join-Path $Root 'tests/sensor-validity.test.cjs'), (Join-Path $Root 'tests/sensor-freshness.test.cjs'), (Join-Path $Root 'tests/grade-tools.test.cjs'), (Join-Path $Root 'tests/primary-readout.test.cjs'), (Join-Path $Root 'tests/header-language.test.cjs'), (Join-Path $Root 'tests/modal-scroll.test.cjs'))
     $artifacts = @($config.build.output, 'pocket-level.html')
     if ($config.build.selfExtract.enabled) { $artifacts += $config.build.selfExtract.output }
     foreach ($artifact in $artifacts) {
