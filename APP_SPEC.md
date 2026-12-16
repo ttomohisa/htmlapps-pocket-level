@@ -27,6 +27,9 @@ Users often need a spirit level only briefly and do not want to install a native
 - Slope percentage derived from the active angle.
 - Settings choice of Angle (default) or Slope (%) for the primary readout, including held and averaged results; secondary angles and tolerance remain in degrees.
 - Adjustable level tolerance: 0.1°, 0.3°, 0.5°, 1.0°.
+- In Surface mode, optionally set a signed target slope (%) or angle (°) on the calibrated device X or Y axis. Show actual, target and actual minus target together, using percentage points for a slope difference. Indicate the existing angular tolerance on the result only; do not change main reading, physical zero, bubble or level feedback.
+- Independently accept a positive horizontal distance in mm and estimate rise magnitude from that distance and the selected axis slope. Use the corrected angle from level even when a saved zero is active. Suppress numerical results when face down, within 1° of vertical or live readings are interrupted. Clearly label any valid held result. Do not propose which side to lift.
+- Keep both tools opt-in and out of Edge / plumb measurement, where nearest-axis folding cannot identify a physical grade.
 - Stability indicator derived from recent sensor variance.
 - Locally saved reference per measurement mode, labeled beside the main reading with a current-mode reset.
 - User-armed automatic stable capture with placement time, cancellation, freshness checks, and timeout.
@@ -90,7 +93,7 @@ Users often need a spirit level only briefly and do not want to install a native
 - Japanese / English switching does not reload.
 - Simulated DeviceMotion input updates Surface and Edge views without console errors.
 - Valid preferences and zero references persist when available. A held reading lasts only for the session; invalid language values or null stored settings must not prevent startup.
-- Precision averaging and two-point calibration fail safely when there are insufficient sensor samples.
+- Precision averaging and two-point calibration fail safely when there are insufficient sensor samples. Verify silence, recovery, permissions, page hide/restore and numerical target/rise in both packaged variants.
 
 ## 11. Non-goals
 
@@ -110,7 +113,8 @@ Users often need a spirit level only briefly and do not want to install a native
 - On iOS-style permission APIs, start Motion and Orientation permission requests synchronously from the same user gesture before awaiting either result.
 - If permission is denied, or no sensor event arrives after starting, return to the start overlay, show a specific reason, and disable the start button for that page load.
 - For `file://` with no sensor events, explicitly explain that the local HTML opening method is not supported by that browser and recommend the HTTPS-hosted version.
-- Sensor-dependent actions such as Set zero, Hold, precision averaging, and calibration remain disabled until real sensor data is available.
+- Sensor-dependent actions such as Set zero, Hold, precision averaging, and calibration remain disabled until real sensor data is available. After starting, silence for 1200 ms or leaving the active page clears live data and disables new captures, level signals and wake lock. Cancel pending captures and calibration without mutating saved settings or a deliberately held result.
+- Ignore invalid, stale or pre-resume events. The first fresh foreground sample starts a new filter and stability window and restores live controls. A held value must not appear live and remains held until Resume or an action that explicitly clears it (such as switching mode).
 - The static HTML may still open through `file://`, but sensor measurement itself is browser-dependent and is only a guaranteed target when served from a supported secure context.
 
 

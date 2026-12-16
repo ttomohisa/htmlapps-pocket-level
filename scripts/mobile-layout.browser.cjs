@@ -45,11 +45,14 @@ async function controls(page, width, height, label) {
 }
 
 async function bubbles(page, label) {
-  await page.locator('#startButton').click();
+  if(await page.locator('#startButton').isVisible())await page.locator('#startButton').click();
   for (const [id, vector] of [['flat',[.5,.5,Math.SQRT1_2]], ['edge',[.5,Math.sqrt(.75),0]]]) {
     await page.locator('#'+id+'ModeButton').click();
-    const result = await page.evaluate(({id, vector:[x,y,z]}) => {
+    const result = await page.evaluate(async ({id, vector:[x,y,z]}) => {
       for(let i=0;i<90;i++) dispatchEvent(Object.assign(new Event('devicemotion'), {accelerationIncludingGravity:{x,y,z}}));
+      // Chromium can retain the composited track from the previous mode briefly.
+      // Wait only for that known paint window; assert committed DOM geometry below.
+      await new Promise(resolve=>setTimeout(resolve,120));
       const box = document.querySelector(id==='flat'?'.bullseye':'.edge-vial').getBoundingClientRect();
       const bubble = document.querySelector(id==='flat'?'.bubble':'.edge-bubble').getBoundingClientRect();
       const dx = bubble.x + bubble.width/2 - box.x - box.width/2;
@@ -60,7 +63,7 @@ async function bubbles(page, label) {
     assert.equal(result.reading, id==='flat'?'45.0':'30.0',label + ': angle');
     assert.ok(result.width>0 && result.dx>0 && result.remaining>=0, label+': bubble stays in gauge '+JSON.stringify(result));
     if (id==='flat') {
-      assert.ok(Math.abs(result.dy-result.dx)<1, label + ': diagonal direction');
+      assert.ok(Math.abs(result.dy-result.dx)<1, label + ': diagonal direction '+JSON.stringify(result));
       const fits = await page.evaluate(() => {
         for(let i=0;i<90;i++) dispatchEvent(Object.assign(new Event('devicemotion'), {accelerationIncludingGravity:{x:.5,y:0,z:Math.sqrt(.75)}}));
         return document.documentElement.scrollWidth <= innerWidth;
@@ -69,6 +72,59 @@ async function bubbles(page, label) {
     }
   }
 }
+async function gradeAndFreshness(page, label, language, width, height) {
+  const el = id => page.locator('#'+id);
+  const txt = id => el(id).textContent();
+  const click = id => el(id).click();
+  const source = async (slope,axis='x') => page.evaluate(({slope,axis}) => {
+    if(slope === null) { for(let i=0;i<95;i++) dispatchEvent(Object.assign(new Event('devicemotion'),{accelerationIncludingGravity:{x:0,y:0,z:-1}}));return; }
+    const a = Math.atan(slope/100),v=Math.sin(a),z=Math.cos(a);
+    for(let i=0;i<95;i++) dispatchEvent(Object.assign(new Event('devicemotion'),{accelerationIncludingGravity:{x:axis==='x'?v:0,y:axis==='y'?v:0,z}}));
+  }, {slope,axis});
+  const ready = async () => el('zeroButton').and(page.locator(':enabled')).waitFor();
+  await click(await el('mobileSettingsButton').isVisible() ? 'mobileSettingsButton' : 'settingsButton');
+  await page.locator('#gradeSettings > summary').press('Enter');
+  await el('gradeTarget').fill(language==='ja'?'２':'2');
+  await el('gradeSpan').fill('0');await el('gradeSpan').press('Enter');
+  assert.equal(await el('gradeSpan').getAttribute('aria-invalid'),'true',label+': rejects non-positive distance');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'gradeSpan');
+  await el('gradeSpan').fill('800');await el('gradeSpan').press('Enter');
+  assert.equal(await el('gradeSpan').getAttribute('aria-invalid'),'false');
+  assert.match(await txt('gradeInputStatus'),language==='ja'?/反映しました/:/applied/i);
+  await page.keyboard.press('Escape');
+  await click('startButton');
+  await source(2);await ready();
+  assert.equal(await txt('mainReading'),'1.1');
+  assert.equal(await txt('gradeActual'),'+2.00%');
+  assert.equal(await txt('gradeGoal'),'+2.00%');
+  assert.equal(await txt('gradeDelta'),'0.00 pp');
+  assert.match(await txt('gradeRise'),/16 mm$/);
+  assert.ok(await el('gradeMatch').isVisible());
+  await bounds(el('gradeResults'),width,height,label+' optional result',false);
+
+  await click('zeroButton');assert.equal(await txt('mainReading'),'0.0');assert.match(await txt('gradeRise'),/16 mm$/);
+  await el('zeroButton').and(page.locator(':disabled')).waitFor({timeout:3500});
+  assert.equal(await txt('mainReading'),'—');
+  assert.equal(await txt('gradeRise'),'—');
+  assert.equal(await txt('gradeActual'),'—');
+  assert.equal(await el('autoCaptureButton').isDisabled(),true);
+  assert.match(await txt('stageStatusText'),language==='ja'?/更新なし/:/No live motion data/);
+
+  await source(2);await ready();
+  await click('holdButton');
+  await source(-4);
+  await el('zeroButton').and(page.locator(':disabled')).waitFor({timeout:3500});
+  assert.equal(await txt('mainReading'),'0.0',label+': Hold survives movement and silence');
+  assert.equal(await txt('gradeActual'),'+2.00%');
+  assert.match(await txt('gradeRise'),/16 mm$/);
+  assert.match(await txt('gradeAxisLabel'),language==='ja'?/固定/:/Held/);
+  assert.equal(await el('gradeMatch').isVisible(),false);
+  await click('holdButton');assert.equal(await txt('mainReading'),'—');
+  await source(null);assert.equal(await txt('gradeRise'),'—');
+  await source(2);await ready();
+  await click('edgeModeButton');assert.equal(await el('gradeResults').isVisible(),false);
+}
+
 async function main() {
   fs.mkdirSync(evidence, {recursive:true});
   const browser = await chromium.launch();
@@ -211,6 +267,13 @@ async function main() {
         assert.equal(await page.locator('#helpDialog').isVisible(),false,label + ': close after reopen');
         await page.locator('#helpButton').click();await page.mouse.click(...backdrop);
         assert.equal(await page.locator('#helpDialog').isVisible(),false,label + ': backdrop close');
+        if ((file==='dist/index.html' && [[320,568],[667,375]].some(([w,h])=>w===width&&h===height)) ||
+            file==='dist/index.self-extract.html' || file==='pocket-level.html') {
+          await gradeAndFreshness(page,label,language,width,height);
+          await page.locator('#flatModeButton').click();
+          const reset=page.locator('#referenceResetButton');
+          if(await reset.isVisible())await reset.click();
+        }
         await bubbles(page,label);
         assert.deepEqual(errors,[],label + ': console errors');assert.deepEqual(requests,[],label + ': external runtime requests');
         console.log('PASS '+label);

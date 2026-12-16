@@ -65,7 +65,13 @@ Surface averaging normalizes the mean corrected vector and evaluates it once aga
 
 The rendered bubble moves inside an inset track, sized by CSS to leave room for its radius. Surface travel saturates radially to retain direction; Edge travel saturates along the vial. Neither limit feeds back into the sensor pipeline, numerical readout or level judgment.
 
-## Capture lifecycle
+## Axis target and rise
+
+Surface's corrected unit vector supplies signed angles asin(q.x) and asin(q.y). These are angles to the horizontal projection of the chosen device axis, independent of the saved zero. A signed grade is 100 × tan(angle). Angle-to-target differences are in degrees; grade differences are in percentage points. Only the optional target indicator uses angular tolerance, not level feedback. A horizontal run times |tan(angle)| gives an estimated rise, rounded to millimeters. Suppress the tools in Edge mode and suppress values for invalid or within-one-degree-of-vertical geometry. Averaged values use the corrected mean vector; a held result uses its own stored vector, not the current sensor pose.
+
+## Freshness and capture lifecycle
+
+A single timeout checks the age of the last valid sample; after 1200 ms live data expires. Hiding the page expires it immediately. Invalid, delayed and pre-resume events do not extend the deadline. A fresh event starts from a clean filter and stability window. Hold carries its own snapshot and is explicitly marked if live data pauses. Clearing the live state cancels sessions and releases Wake Lock without writing zero, calibration or preferences.
 
 Both capture types freeze their mode/reference and are cancelled when those change. Automatic capture is explicitly armed, allows 1000 ms for placement, then requires at least 1000 ms and eight fresh samples with angular RMS below 0.08 degrees and maximum deviation at most 0.15 degrees. Gaps above 500 ms reset its stable window; 15000 ms ends an unsuccessful attempt. It uses unsmoothed incoming geometry so smoothing cannot hide movement. Screen hiding, page exit, manual Hold, and calibration interrupt collection. Calibration capture retains arithmetic raw-component averaging, rejects face-down/stale capture, and uses a generation token to prevent a cancelled dialog from later saving.
 

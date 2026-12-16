@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0
+
+- Clear stale live readings and suspend captures until motion data returns, without discarding held readings, zero references or calibration.
+- Add optional signed target angle/slope and estimated rise over a horizontal distance in Surface mode, along a selected X or Y axis.
+- Streamline the bilingual shell and settings; move build metadata into Help and keep the bubble inside the instrument at steep angles.
+
 ## 1.2.0 - 2026-11-05
 
 - Focus the smartphone layout on the original bubble/edge level, angle and stability reading; move Settings to the header and keep three main dock actions.

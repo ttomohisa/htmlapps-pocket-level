@@ -34,6 +34,7 @@ The screenshots show simulated readings, not a test of sensor accuracy.
 - Optional sound and vibration when a stable reading enters the level zone
 - Screen Wake Lock when supported
 - **2s average** to hold a steadier reading; the desktop details also show the spread
+- **Target & rise** in Surface mode: compare a signed measurement with a target and estimate the height difference over a horizontal distance
 - **180° two-point calibration** to estimate device-side X/Y sensor bias from two readings on the same surface
 - Sensor availability detection with clear error messages for unsupported, denied, insecure, or no-event states
 - Help and Settings keep the background page still while their content scrolls; close with the close button, Esc, or the backdrop.
@@ -80,6 +81,14 @@ Open **? → About this app** at the end of Help for the version, UTC build time
 
 In **Settings → Primary reading**, choose **Angle (°)** or **Slope (%)**. Angle is the default; the choice is saved on this device when local storage is available. Changing it also works while holding a reading or viewing a two-second average. Bubble movement, X/Y and signed edge angles, level tolerance, and calibration still use degrees. Slope is unavailable at 90° or beyond and displays “—” in both live and averaged readings.
 
+### Compare a target or estimate rise
+
+In **Surface → Settings → Target & rise**, choose the phone’s X axis (across the body) or Y axis (along its length). Line up that axis with the direction you want to measure, keeping the screen face up.
+
+- Enter a signed target in % or °. The main meter and your saved zero stay as they are. The extra row shows the signed reading from level, your target and the difference (measured minus target). A slope difference is in percentage points; the match uses the existing tolerance in degrees.
+- Enter the **horizontal distance** in mm to estimate the height difference in that direction. At a 2% grade, 800 mm gives about 16 mm. You can do this without a target. The estimate is a magnitude, not a direction to lift; the signs use the phone’s body axes, not the rotated display.
+- Leave the target or distance blank to hide its result. Nothing is estimated with live data missing, a face-down placement or within 1° of vertical. A previously held valid estimate remains labeled **Held**. The Edge / plumb mode still measures the nearest level/plumb deviation and does not show these tools.
+
 ### Use the downloaded HTML
 
 Open `dist/index.html` (or the identical `pocket-level.html`) directly in a browser. The smaller `dist/index.self-extract.html` unpacks the same page locally and requires `DecompressionStream` support.
@@ -90,7 +99,7 @@ A local web server or backend API is not required for the app itself; HTTPS stat
 
 ## Sensor availability and error handling
 
-Pocket Level does not show `0.0°` as if it were a live measurement before a real sensor sample has arrived.
+Pocket Level does not show `0.0°` as a live value before the first sensor sample. If motion data stops for 1.2 seconds, or you leave the page, the live value clears and sensor actions pause. Held values stay marked as held. Usable new samples restore live measurements automatically without changing saved settings, zero references or calibration. Restart captures or calibration that were in progress.
 
 The start screen detects and reports common sensor problems, including:
 
@@ -136,7 +145,7 @@ An ordinary merge does not create a tag or GitHub Release. GitHub Actions publis
 
 Pull-request checks prepare and verify the downloads **without publishing**. An existing tag is never overwritten. Do not create the tag separately before merging.
 
-Release notes: [v1.2.0](docs/releases/v1.2.0.md).
+Release notes: [v1.3.0](docs/releases/v1.3.0.md).
 
 ## Publish with GitHub Pages
 
@@ -207,7 +216,7 @@ GitHub Pages serves the initial HTML. Following the GitHub link opens an externa
 
 ## Limitations
 
-- Sensor accuracy varies by phone model, browser, calibration state, case, and physical contact geometry.
+- Sensor accuracy varies by phone model, browser, calibration state, case and physical contact geometry. Calculated rise is an estimate, not a measurement with millimeter accuracy.
 - A camera bump, rounded case, buttons, or uneven phone edge can introduce mechanical error even if the sensor itself is accurate.
 - Some browsers restrict Device Orientation / Motion on local `file://` pages; use HTTPS when sensor events are unavailable.
 - iOS and some other browsers require an explicit user gesture before motion / orientation permission can be requested.

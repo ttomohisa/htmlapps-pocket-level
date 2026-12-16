@@ -10,7 +10,7 @@ function loadHtml(file = process.env.POCKET_LEVEL_HTML || path.join(__dirname, '
   const payload = html.match(/const b='([^']+)'/);
   return payload ? gunzipSync(Buffer.from(payload[1], 'base64')).toString('utf8') : html;
 }
-function createHarness({ stored, storageUnavailable = false, language = 'en' } = {}) {
+function createHarness({ stored, storageUnavailable = false, language = 'en', platform = {} } = {}) {
   const html = loadHtml();
   let now = 1000, nextTimer = 0, permissionCalls = 0;
   const timers = new Map(), storage = new Map(), nodes = [], byId = new Map(), listeners = new Map();
@@ -56,7 +56,7 @@ function createHarness({ stored, storageUnavailable = false, language = 'en' } =
   for (const match of html.matchAll(/<script[^>]*id="([^"]+)"[^>]*>([\s\S]*?)<\/script>/g)) byId.get(match[1]).textContent = match[2];
   function Sensor() {}
   Sensor.requestPermission = () => { permissionCalls++; throw Error('Actual permission path must not run in these tests'); };
-  const context = { console, document, navigator: { language }, performance: { now: () => now }, location: { protocol: 'https:' }, isSecureContext: true,
+  const context = { console, document, navigator: { language, ...platform }, performance: { now: () => now }, location: { protocol: 'https:' }, isSecureContext: true,
     DeviceMotionEvent: Sensor, DeviceOrientationEvent: Sensor,
     localStorage: { getItem(key) { if (storageUnavailable) throw Error('Storage unavailable'); return storage.get(key) || null; }, setItem(key, value) { if (storageUnavailable) throw Error('Storage unavailable'); storage.set(key, value); } },
     setTimeout(fn, ms) { timers.set(++nextTimer, { fn, at: now + ms, repeat: 0 }); return nextTimer; }, clearTimeout: id => timers.delete(id),
