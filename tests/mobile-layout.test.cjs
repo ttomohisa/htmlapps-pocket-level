@@ -10,7 +10,7 @@ const css = html.match(/<style>([\s\S]*?)<\/style>/)?.[1] || '';
 
 test('mobile measurement screen focuses on the meter rather than auxiliary cards', () => {
   assert.match(css, /\/\* Mobile measuring surface: treat the phone as an instrument, not a dashboard\. \*\//);
-  assert.match(css, /@media\(max-width:760px\)\{/);
+  assert.match(css, /@media\(max-width:760px\),/);
   assert.match(css, /\.page-intro\{display:none\}/);
   assert.match(css, /\.info-panel\{display:none\}/);
   assert.match(css, /\.control-dock\{[\s\S]*?grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
@@ -77,12 +77,18 @@ test('short Japanese and English measurement copy is used without privacy boiler
   const h = createHarness({ language: 'ja' });
   const label = key => h.allNodes.find(node => node.dataset.i18n === key)?.textContent;
   assert.equal(label('brandMeta'), 'スマホを水平器に');
-  assert.equal(label('pageLead'), 'スマホの傾きセンサーで、平面や辺の傾きを測ります。');
-  assert.equal(label('startDescription'), '傾きセンサーを使います。ブラウザーによっては許可が必要です。');
+  assert.equal(label('pageLead'), '棚や机の傾きを、角度や勾配で確認できます。');
+  assert.equal(label('startDescription'), 'センサーの確認画面が出たら「許可」を選びます。');
+  assert.equal(h.text('startTitle'), '画面を上にして置いてください');
+  h.nodes.get('edgeModeButton').click();
+  assert.equal(h.text('startTitle'), 'スマホの側面を当ててください');
   h.nodes.get('languageButton').click();
   assert.equal(label('brandMeta'), 'Use your phone as a level.');
-  assert.equal(label('pageLead'), 'Measure the tilt of surfaces and edges with your phone.');
-  assert.equal(label('startDescription'), 'Uses motion sensors. Your browser may ask for permission.');
+  assert.equal(label('pageLead'), 'Check the angle or slope of a shelf or tabletop.');
+  assert.equal(label('startDescription'), 'Allow motion access if prompted.');
+  assert.equal(h.text('startTitle'), 'Rest the phone on its edge');
+  h.nodes.get('flatModeButton').click();
+  assert.equal(h.text('startTitle'), 'Place the phone screen up');
 });
 
 
@@ -99,8 +105,8 @@ test('header artwork matches the favicon data and favicon.svg source', () => {
   assert.doesNotMatch(html, /class="brand-mark"[^>]*><svg/);
 });
 
-test('header and headline type sizing does not depend on Japanese or English', () => {
+test('header type sizing does not depend on Japanese or English', () => {
   assert.match(css, /-webkit-text-size-adjust:100%;text-size-adjust:100%/);
-  assert.match(css, /@media\(max-width:760px\)\{[\s\S]*?\.brand-name\{font-size:15px\}/);
+  assert.match(css, /@media\(max-width:760px\),[\s\S]*?\.brand-name\{font-size:15px\}/);
   assert.doesNotMatch(css, /\.brand-name:lang\(|\.brand-name\[lang/);
 });

@@ -6,7 +6,7 @@
 
 [日本語版 README](README.ja.md)
 
-An install-free, privacy-focused **spirit level / inclinometer** for smartphones. Pocket Level reads the device orientation sensor directly in the browser and turns your phone into a simple measuring tool without installing a native app.
+Use your phone as a **spirit level**. Check a shelf or tabletop in degrees or percent slope, or hold the phone against an edge to check whether it’s plumb.
 
 ## 🚀 Live demo
 
@@ -16,7 +16,9 @@ The page itself is delivered by GitHub Pages, but sensor readings, calibration, 
 
 [![Pocket Level screenshot](assets/screenshot-en.png)](https://ttomohisa.github.io/htmlapps-pocket-level/)
 
-<img src="assets/screenshot-mobile.png" alt="Pocket Level mobile interface" width="320">
+<img src="assets/screenshot-mobile.png" alt="Pocket Level on a phone (Japanese)" width="320">
+
+The screenshots show simulated readings, not a test of sensor accuracy.
 
 ## Features
 
@@ -31,7 +33,7 @@ The page itself is delivered by GitHub Pages, but sensor readings, calibration, 
 - **Stability indicator** based on recent sensor variance
 - Optional sound and vibration when a stable reading enters the level zone
 - Screen Wake Lock when supported
-- **2-second precision average** with measured spread
+- **2s average** to hold a steadier reading; the desktop details also show the spread
 - **180° two-point calibration** to estimate device-side X/Y sensor bias from two readings on the same surface
 - Sensor availability detection with clear error messages for unsupported, denied, insecure, or no-event states
 - Help and Settings keep the background page still while their content scrolls; close with the close button, Esc, or the backdrop.
@@ -41,7 +43,7 @@ The page itself is delivered by GitHub Pages, but sensor readings, calibration, 
 
 ## Why the two-point calibration?
 
-A normal **Set zero** button assumes the reference surface itself is already level. Pocket Level also offers a two-point calibration that measures the same surface twice with the phone rotated 180°.
+**Set zero** saves the current angle for comparison, even if the surface is tilted. To estimate sensor bias instead, measure the same surface twice, rotating the phone 180° in place between readings.
 
 Approximately:
 
@@ -72,13 +74,15 @@ Just [open the demo](https://ttomohisa.github.io/htmlapps-pocket-level/) on a sm
 4. Use **Set zero** when you want to measure relative to the current angle.
 5. Use **Hold** to keep a reading on screen while moving the phone.
 
+Open **? → About this app** at the end of Help for the version, UTC build time and full MIT license. The desktop footer also links to the GitHub repository. On a keyboard, use ← / → or Home / End to switch measuring modes when a mode tab has focus.
+
 ### Choose the primary reading
 
 In **Settings → Primary reading**, choose **Angle (°)** or **Slope (%)**. Angle is the default; the choice is saved on this device when local storage is available. Changing it also works while holding a reading or viewing a two-second average. Bubble movement, X/Y and signed edge angles, level tolerance, and calibration still use degrees. Slope is unavailable at 90° or beyond and displays “—” in both live and averaged readings.
 
 ### Use the downloaded HTML
 
-`dist/index.html` is fully self-contained and the UI can be opened directly as a local file.
+Open `dist/index.html` (or the identical `pocket-level.html`) directly in a browser. The smaller `dist/index.self-extract.html` unpacks the same page locally and requires `DecompressionStream` support.
 
 However, smartphone browsers may restrict motion sensors for `file://` pages. If Pocket Level reports that sensor values are unavailable, use the HTTPS-hosted GitHub Pages / Browser Kitty version instead.
 
@@ -90,7 +94,7 @@ Pocket Level does not show `0.0°` as if it were a live measurement before a rea
 
 The start screen detects and reports common sensor problems, including:
 
-- Device Orientation API unavailable
+- neither Device Motion nor Device Orientation is available
 - insecure context where the browser requires HTTPS
 - motion / orientation permission denied
 - local `file://` pages that receive no sensor events
@@ -104,7 +108,7 @@ When a fatal availability error is detected, **Start measuring** is disabled ins
 
 ### 2-second average
 
-Use **2s average** beside Hold (or in Settings) to collect sensor readings for two seconds, average them, and report the spread. This is useful when small hand movements make a single instantaneous reading hard to judge.
+Tap **2s average** beside Hold or in Settings. The app averages the next two seconds of readings and holds the result. The desktop measurement panel also shows how much the readings varied.
 
 ### Capture when stable
 
@@ -128,9 +132,7 @@ Calibration can be reset from the settings panel.
 
 ## Tag and publish a GitHub Release
 
-After reviewing and merging the release-preparation PR to `main`, **GitHub Actions automatically creates the `v1.2.0` tag and publishes the GitHub Release**. No separate manual workflow run is required.
-
-The workflow starts when `.github/release-request.json` is added or changed on `main`. It verifies that the requested tag matches `app.config.json`, checks the current main commit, runs the build and regression suite, and validates the downloadable HTML, self-extracting HTML, ZIP, and `SHA256SUMS.txt` before publishing.
+An ordinary merge does not create a tag or GitHub Release. GitHub Actions publishes automatically only for a release request: add or change `.github/release-request.json` on `main` with a new version and matching release notes. It verifies that the requested tag matches `app.config.json`, checks the current main commit, runs the build and regression suite, and validates the downloadable HTML, self-extracting HTML, ZIP, and `SHA256SUMS.txt` before publishing.
 
 Pull-request checks prepare and verify the downloads **without publishing**. An existing tag is never overwritten. Do not create the tag separately before merging.
 
@@ -163,7 +165,7 @@ Each deployment rebuilds and verifies the generated files before publishing them
 └─ .github/workflows/
    ├─ build-standalone.yml       # Build validation
    ├─ deploy-pages.yml           # Automatic GitHub Pages deployment
-   └─ publish-release.yml        # Manual tag + GitHub Release
+   └─ publish-release.yml        # Tag + GitHub Release on a release request
 ```
 
 ### Build on Windows
@@ -201,7 +203,7 @@ Pocket Level is designed as a local-first utility.
 - No third-party runtime library is required
 - The generated HTML uses a Content Security Policy containing `connect-src 'none'`
 
-The GitHub Pages version requires the initial HTML request, but the measurement data itself is not transmitted by the app.
+GitHub Pages serves the initial HTML. Following the GitHub link opens an external page; the app does not send it any sensor readings.
 
 ## Limitations
 

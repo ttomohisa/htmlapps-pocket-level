@@ -38,7 +38,7 @@ The existing local-storage record stores `readout` as `angle` or `slope`, defaul
 
 ## Modal scrolling
 
-CSS `html:has(dialog:modal), body:has(dialog:modal)` locks only root overflow while at least one native modal is open. Closing the last modal releases it without JavaScript state or changes to the existing dialog geometry and handlers. The modal regression suite checks source/artifact CSS, bilingual Help, and shield markup; native scrolling and focus still require browser verification.
+CSS `html:has(dialog:modal), body:has(dialog:modal)` locks only root overflow while at least one native modal is open. Closing the last modal releases it without JavaScript state. A bounded flex column keeps the heading visible while the body scrolls, including the nested license text and last Settings action. `scripts/mobile-layout.browser.cjs` exercises keyboard disclosure, close actions, scrolling and both languages in Chromium.
 
 ## Build consistency and tests
 
@@ -62,6 +62,8 @@ The optional two-point calibration records the raw Surface X/Y angle twice on th
 Surface calibration retains additive `asin(g.x)` / `asin(g.y)` degree units. Corrected component angles are reconstructed into a screen-up unit vector only when physically feasible. The total is the vector angle to the reference, computed with cross-product magnitude and dot product; X/Y chips retain component-angle differences. Legacy Surface zeros are already corrected component angles and are reconstructed without subtracting calibration twice. Invalid correction/reference pairs display an unavailable reading instead of a fabricated angle.
 
 Surface averaging normalizes the mean corrected vector and evaluates it once against the capture's reference. Edge uses an undirected contact line: `zero.edgeRoll` stores in-plane roll and reference differences have period 180 degrees. Edge averaging uses doubled-angle vectors; near-zero resultants are rejected. Default Edge still reports nearest level/plumb deviation. Legacy nonzero folded Edge offsets cannot identify the contact line; they reset once with a notice while other settings persist. Calibration reset clears references expressed in its prior coordinates.
+
+The rendered bubble moves inside an inset track, sized by CSS to leave room for its radius. Surface travel saturates radially to retain direction; Edge travel saturates along the vial. Neither limit feeds back into the sensor pipeline, numerical readout or level judgment.
 
 ## Capture lifecycle
 

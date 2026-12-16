@@ -35,12 +35,12 @@ for (const options of [{ stored: '{' }, { storageUnavailable: true }]) {
 }
 test('selecting Slope reuses current slope and preserves geometry, tolerance, state, and secondary angle readings', () => {
   const h = createHarness(); h.motion(1, 0, 10);
-  const before = measurement(h), bubble = h.nodes.get('bubble').style.transform;
+  const before = measurement(h), bubble = h.nodes.get('bubbleTravel').style.transform;
   const sub = h.text('readingSub'), status = h.text('stageStatusText');
   h.preference('slope');
   assert.equal(h.text('mainReading'), '10.0'); assert.equal(h.text('mainReadingUnit'), '%');
   assert.equal(h.text('slopeDisplay'), '10.0%'); assert.equal(h.text('readingSub'), sub);
-  assert.equal(h.text('xReading'), '5.7°'); assert.equal(h.nodes.get('bubble').style.transform, bubble);
+  assert.equal(h.text('xReading'), '5.7°'); assert.equal(h.nodes.get('bubbleTravel').style.transform, bubble);
   assert.equal(h.text('stageStatusText'), status); assert.equal(h.text('toleranceDisplay'), '±0.3°');
   assert.equal(measurement(h), before); assert.equal(h.stored().readout, 'slope');
   for (let i = 0; i < 4; i++) { h.preference('angle'); assert.equal(h.text('mainReading'), '5.7'); h.preference('slope'); }
@@ -89,10 +89,10 @@ test('two-second averaging can change display units while collecting and uses th
 });
 test('Surface and Edge preserve signed angle and posture guidance when Slope is primary', () => {
   const h = createHarness(); h.motion(-1, 10, 0); h.nodes.get('edgeModeButton').click();
-  const sub = h.text('readingSub'), edge = h.nodes.get('edgeBubble').style.transform;
+  const sub = h.text('readingSub'), edge = h.nodes.get('edgeTravel').style.transform;
   assert.match(sub, /^-5\.7°/); h.preference('slope');
   assert.equal(h.text('mainReading'), '10.0'); assert.equal(h.text('readingSub'), sub);
-  assert.equal(h.nodes.get('edgeBubble').style.transform, edge); assert.equal(h.nodes.get('axisReadings').hidden, true);
+  assert.equal(h.nodes.get('edgeTravel').style.transform, edge); assert.equal(h.nodes.get('axisReadings').hidden, true);
   h.nodes.get('flatModeButton').click(); assert.equal(h.text('mainReading'), formatted(h.state.current.slope));
   assert.equal(h.nodes.get('axisReadings').hidden, false);
   const flat = createHarness({ stored: { mode: 'edge', readout: 'slope' } }); flat.motion(1, 0, 10);
