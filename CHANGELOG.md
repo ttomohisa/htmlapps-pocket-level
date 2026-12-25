@@ -30,6 +30,9 @@
 
 ## Unreleased
 
+- Place the version and app license in the desktop footer. Make version details, source and the license available offline in Help on phones and desktops.
+- Add a version-only copy action with a manual fallback when clipboard access is denied.
+
 - Fix a pre-existing English desktop Help clipping issue found by native layout regression: shrink only the Help scrolling body within its unchanged dialog bounds.
 
 - Hide the informational footer in the existing phone measuring layout and standardize the English local-processing badge, preserving the dock, sensor behavior, and mobile badge hiding.

@@ -25,12 +25,12 @@ for (const target of targets) {
   assert.ok(header?.includes('Pocket Level'), target + ': title in header');
   assert.doesNotMatch(html, /versionBadge|version-badge|pageTitle/, target + ': no redundant version or hero');
   const help = html.match(/APP:HELP:BEGIN([\s\S]*?)APP:HELP:END/)?.[1];
-  assert.match(help, /<details class="build-details">[\s\S]*<\/details>\s*<!--\s*$/, target + ': app info at end of Help');
+  assert.match(help, /<details data-bk-about class="build-details">[\s\S]*<\/details>\s*<!--\s*$/, target + ': app info at end of Help');
   assert.match(help, /<circle cx="12" cy="12" r="9"\/><path d="M12 11v5"\/><circle cx="12" cy="8" r="\.8" fill="currentColor" stroke="none"\/>/);
   const license = help.match(/id="appLicenseText">([\s\S]*?)<\/pre>/)?.[1];
   const normalize = s => s?.replace(/\r\n/g, '\n').trim();
   assert.equal(normalize(license), normalize(fs.readFileSync(path.join(root, 'LICENSE'), 'utf8')), target + ': exact MIT text');
-  const footer = html.match(/<footer>([\s\S]*?)<\/footer>/)?.[1];
+  const footer = html.match(/<footer data-bk-footer>([\s\S]*?)<\/footer>/)?.[1];
   assert.match(footer, /id="footerVersion"[\s\S]*MIT License/);
   assert.ok(footer.includes('href="https://github.com/' + config.repository.owner + '/' + config.repository.name + '"'));
   assert.match(footer, /target="_blank" rel="noopener noreferrer"/);

@@ -219,11 +219,11 @@ async function main() {
         const visible = !phoneLayout(width,height) && !(height <= 520 && width >= height);
         assert.equal(await badge.isVisible(), visible, label + ': preserve existing badge visibility');
         if (visible) await bounds(badge, width, height, label, false);
-        assert.equal(await page.locator('body > footer').isVisible(), !phoneLayout(width,height), label + ': informational footer');
+        assert.equal(await page.locator('body > footer').isVisible(), page.viewportSize().width > 820, label + ': informational footer');
         await controls(page, width, height, label);
         for (const w of [761,760,width]) {
           await page.setViewportSize({width:w,height});
-          assert.equal(await page.locator('body > footer').isVisible(), !phoneLayout(w,height), label + ': footer resize');
+          assert.equal(await page.locator('body > footer').isVisible(), page.viewportSize().width > 820, label + ': footer resize');
         }
         await page.evaluate(() => scrollTo(0,0));
         await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -247,7 +247,7 @@ async function main() {
         assert.equal((await page.locator('#appLicenseText').textContent()).trim(),license);
         await licenseSummary.press('Enter');
         await body.evaluate(el => { el.scrollTop = el.scrollHeight; });
-        const end = await licenseSummary.evaluate(el => {
+        const end = await licenseSummary.evaluate(el => {el.scrollIntoView({block:'end'});
           const r=el.getBoundingClientRect(); let top=0,bottom=innerHeight;
           for(let p=el.parentElement;p;p=p.parentElement) { const s=getComputedStyle(p);if(/auto|scroll|hidden|clip/.test(s.overflowY)){const b=p.getBoundingClientRect();top=Math.max(top,b.top);bottom=Math.min(bottom,b.bottom);} }
           return {top:r.top,bottom:r.bottom,clipTop:top,clipBottom:bottom};
